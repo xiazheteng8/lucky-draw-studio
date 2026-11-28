@@ -26,7 +26,7 @@
 
 | 你想做什么 | 需要准备 | 直接看教程 |
 | --- | --- | --- |
-| 在电脑上先试一场 | Node.js、几条测试名单 | [💻 本地试运行](docs/DEPLOY-NODE-1PANEL.md#local) |
+| 在电脑上先试一场 | Node.js、几条测试名单 | [💻 本地试运行](docs/DEPLOY-VPS.md#local) |
 | 部署到自己的服务器 | Linux VPS、域名、Node.js / 1Panel | [🖥️ VPS 部署与反向代理](docs/DEPLOY-NODE-1PANEL.md) |
 | 使用 Cloudflare 部署 | Cloudflare 账号、Node.js | [☁️ Pages + Worker 部署](docs/DEPLOY-PAGES.md) |
 | 让观众用微信报名互动 | 已部署网站、小程序账号 | [📱 小程序配置与发布](docs/DEPLOY-MINIAPP.md) |
