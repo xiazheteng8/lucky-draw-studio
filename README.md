@@ -46,7 +46,7 @@
 | --- | --- |
 | [🖥️ VPS / 本地版](https://github.com/xiazheteng8/lucky-draw-studio/releases/download/v2.2.0/lucky-draw-vps-v2.2.0.zip) | 包含网站源码、资源与 Node.js 部署说明 |
 | [☁️ Cloudflare 版](https://github.com/xiazheteng8/lucky-draw-studio/releases/download/v2.2.0/lucky-draw-pages-v2.2.0.zip) | 包含 Worker 后端、Pages 前端与构建脚本 |
-| [📱 微信小程序](https://github.com/xiazheteng8/lucky-draw-studio/releases/download/v2.2.0/lucky-draw-miniapp-v2.2.0.zip) | 导入微信开发者工具，连接自己的后端 |
+| [📱 微信小程序](https://github.com/xiazheteng8/lucky-draw-studio/releases/download/v2.1.1/lucky-draw-miniapp-v2.1.1.zip) | 导入微信开发者工具，连接自己的后端 |
 
 安装包不带生产密钥、数据库、真实名单和会话。[查看本次更新](CHANGELOG.md)。
 

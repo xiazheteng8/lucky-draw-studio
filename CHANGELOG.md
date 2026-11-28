@@ -19,7 +19,7 @@
 
 - lucky-draw-vps-v2.2.0.zip：电脑本地、VPS 或 1Panel 上传文件夹运行 Node.js，再用 NPM（Nginx Proxy Manager）反向代理。
 - lucky-draw-pages-v2.2.0.zip：Cloudflare Worker 后端和 Pages 前端完整源码。
-- lucky-draw-miniapp-v2.2.0.zip：配套微信小程序源码。本次网站画布修复不需要为了它单独重新审核小程序。
+- 微信小程序没有功能更新，沿用 v2.1.1，本次不重新上传。
 - SHA256SUMS.txt：三个源码包的完整性校验。
 
 ## 升级方法
