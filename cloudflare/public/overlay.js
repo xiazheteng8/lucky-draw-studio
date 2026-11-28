@@ -4,7 +4,7 @@ import './local-activities.js?v=20261129-comment-flash1';
 import {attachActivityJournal} from './activity-replay-journal.js?v=20261129-comment-flash1';
 import {revealProgress,reuseDrawTimeline} from './draw-timeline.js?v=20261129-comment-flash1';
 import {WaitingInteraction} from './waiting-interaction.js?v=20261122-replay10';
-import {LuckyStage,StageMusic} from './stage.js?v=20261129-festival-final2';
+import {LuckyStage,StageMusic} from './stage.js?v=20261129-scan-clock1';
 // Render at the actual display resolution instead of forcing a 4K surface on every laptop.
 const liveCanvas=document.querySelector('#stage');
 function fitLiveSurface(){const ratio=1,width=Math.max(1280,Math.min(1920,Math.round(Math.max(innerWidth,innerHeight*16/9)*ratio/16)*16));if(liveCanvas.width!==width){liveCanvas.width=width;liveCanvas.height=width*9/16;return true}return false}

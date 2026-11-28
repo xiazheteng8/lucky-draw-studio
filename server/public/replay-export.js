@@ -1,6 +1,6 @@
 import {buildDrawTimeline} from './draw-timeline.js?v=20261129-comment-flash1';
 import {mp4MimeType} from './live-recording.js?v=20261129-festival-final2';
-import {StageMusic} from './stage.js?v=20261129-festival-final2';
+import {StageMusic} from './stage.js?v=20261129-scan-clock1';
 
 export function replayPlan(data,waitingSeconds=30){
  const timeline=buildDrawTimeline(data);
@@ -15,7 +15,7 @@ export function replayPlan(data,waitingSeconds=30){
  const waitingMs=Math.max(0,Number(waitingSeconds)||0)*1000;return {drawEnd,pages,waitingMs,duration:duration+waitingMs};
 }
 
-export async function recordReplay(stage,data,plan,options){if(globalThis.VideoEncoder&&(!options.includeMusic||globalThis.AudioEncoder)){const {fastReplay}=await import('./fast-replay-export.js?v=20261129-festival-final2');return fastReplay(stage,data,plan,options)}return recordReplayRealtime(stage,data,plan,options)}
+export async function recordReplay(stage,data,plan,options){if(globalThis.VideoEncoder&&(!options.includeMusic||globalThis.AudioEncoder)){const {fastReplay}=await import('./fast-replay-export.js?v=20261129-scan-clock1');return fastReplay(stage,data,plan,options)}return recordReplayRealtime(stage,data,plan,options)}
 async function recordReplayRealtime(stage,data,plan,{signal,includeMusic,onProgress,onPhase=()=>{},onFrame=()=>{},file}){
  const cancelled=()=>signal.reason||new DOMException('已取消','AbortError');
  if(signal.aborted)throw cancelled();

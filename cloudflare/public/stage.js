@@ -16,7 +16,7 @@ import {registerThemeFrame,drawThemeFrame} from './theme-frames.js?v=20261129-co
 import {drawAward,drawPodium} from './ceremony.js?v=20261129-comment-flash1';
 import {drawThemeFocus} from './theme-focus.js?v=20261120-stage3';
 import {renderThemedWaiting} from './themed-waiting.js?v=20261122-replay10';
-import {renderSeasonal} from './seasonal-stage.js?v=20261129-festival-final2';
+import {renderSeasonal} from './seasonal-stage.js?v=20261129-scan-clock1';
 import {playWinnerSound,prepareWinnerSound} from './winner-sound.js';
 import {getTheme} from './themes.js';
 import {buildDrawTimeline,timelineState} from './draw-timeline.js?v=20261129-comment-flash1';
@@ -88,9 +88,10 @@ const messages=(d?.events||[]).filter(e=>e.kind==='message');if(!messages.length
 const now=d?d.clock+(performance.now()-d.receivedAt):Date.now(),likes=(d?.events||[]).filter(e=>e.kind==='like'),hearts=[];for(const e of likes.slice(-25))for(let k=0;k<3;k++){const age=(now-e.created)/1000-k*.35;if(age>=0&&age<12)hearts.push({age,seed:e.id*7+k})}if(d?.likes>0)for(let i=0;i<8;i++)hearts.push({age:(t+i*1.5)%12,seed:i+71});for(const h of hearts.slice(-70)){const x=130+hash(h.seed)*1280+Math.sin(h.age*.8+h.seed)*30,y=1070-h.age*82;c.save();c.globalAlpha=Math.min(1,h.age*2,Math.max(0,(12-h.age)/3))*.8;this.text('♥',x,y,25+hash(h.seed*3)*26,['#ff82b0','#ffc0cf','#f5a7e1'][h.seed%3],'center',100);c.restore()}}
  messageLines(value,x,y,width){const c=this.ctx,chars=Array.from(String(value||''));c.font='400 23px "Segoe UI","Microsoft YaHei",sans-serif';let line='';for(let i=0;i<chars.length;i++){if(c.measureText(line+chars[i]).width>width){this.text(line,x,y,23,'#d6e8f0','left',width);this.text(chars.slice(i).join(''),x,y+29,23,'#d6e8f0','left',width);return}line+=chars[i]}this.text(line,x,y,23,'#d6e8f0','left',width)}
  candidates(t,s){this.scan(t,s,false)}
- scan(t,s,locked){const c=this.ctx,state=timelineState(this.data,t*1000),entry=state.entry;if(!entry)return;const nodes=portraitNodes(buildDrawTimeline(this.data),state,t,this.skin().id,this.reduced,(this.ambientElapsed??t*1000)/1000),focus=nodes.find(n=>n.active);const confirmed=state.confirmed,active=Boolean(focus),rank=this.rankName(entry.rankIndex);for(const n of nodes){if(active&&n===focus||n.x < -150||n.x > 2070||n.y < -150||n.y > 1230)continue;c.globalAlpha=n.alpha*(active?.40:.86);this.avatar(n.p,n.x,n.y,n.r)}c.globalAlpha=1;if(active){this.avatar(focus.p,focus.x,focus.y,focus.r,true);this.radar(focus.x,focus.y,focus.r+24,(this.ambientElapsed??t*1000)/1000)}else{
- const radarX=960+Math.sin(t*2.7)*700,radarY=565+Math.cos(t*2.15)*310;
- this.radar(radarX,radarY,65,t);
+ scan(t,s,locked){const visualTime=this.reduced?0:(this.ambientElapsed??t*1000)/1000;const c=this.ctx,state=timelineState(this.data,t*1000),entry=state.entry;if(!entry)return;const nodes=portraitNodes(buildDrawTimeline(this.data),state,t,this.skin().id,this.reduced,(this.ambientElapsed??t*1000)/1000),focus=nodes.find(n=>n.active);const confirmed=state.confirmed,active=Boolean(focus),rank=this.rankName(entry.rankIndex);for(const n of nodes){if(active&&n===focus||n.x < -150||n.x > 2070||n.y < -150||n.y > 1230)continue;c.globalAlpha=n.alpha*(active?.40:.86);this.avatar(n.p,n.x,n.y,n.r)}c.globalAlpha=1;if(active){this.avatar(focus.p,focus.x,focus.y,focus.r,true);this.radar(focus.x,focus.y,focus.r+24,visualTime)}else{
+ // Keep the scanner moving even when the reveal timeline is held.
+ const radarX=960+Math.sin(visualTime*2.7)*700,radarY=565+Math.cos(visualTime*2.15)*310;
+ this.radar(radarX,radarY,65,visualTime);
 }
 this.box(490,35,940,88,'#071724dd',confirmed?'#d8bd7b':'#39758a');this.text(this.data.presentation?.organizer|| (confirmed?`${rank} · 欧皇抓到了`:state.phase==='rejection'?`${rank} · 本次未中奖`:`${rank} · 幸运正在揭晓`),960,92,36,confirmed?'#f3dfac':'#effbff','center',900);
 const elapsed=t*1000,showInfo=showsLegacyCandidateInfo(this,state);if(showInfo&&focus&&!showsCandidateMessage(this,state)){this.box(545,760,830,122,this.skin().panel,confirmed?'#d8bd7b':'#39758a');const person=focus.p,name=this.label(person);this.text((confirmed?'欧皇本皇 · ':state.phase==='rejection'?'本次未中奖 · ':'欧气检测中 · ')+name,570,805,27,confirmed?'#f3dfac':'#b9f3ef','left',780);this.text(['youtube','comments'].includes(this.data.sourceMode)?'评论互动展示':confirmed?'幸运揭晓':'本轮未中奖',570,855,23,'#adc8d7','left',780)}
