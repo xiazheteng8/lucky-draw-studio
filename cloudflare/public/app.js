@@ -1,3 +1,23 @@
+function inputTimeIso(value) {
+ if (!value) return null;
+ const time = new Date(value);
+ if (!Number.isFinite(time.getTime())) throw Error('请选择有效的日期和时间');
+ return time.toISOString();
+}
+
+const inputTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const inputTimeOffset = -new Date().getTimezoneOffset();
+const inputTimeLabel = '按浏览器时区 ' + inputTimeZone + '（UTC' +
+ (inputTimeOffset >= 0 ? '+' : '-') + String(Math.floor(Math.abs(inputTimeOffset) / 60)).padStart(2, '0') +
+ ':' + String(Math.abs(inputTimeOffset) % 60).padStart(2, '0') + '）';
+for (const id of ['startAt', 'endAt', 'scheduleAt']) {
+ const label = document.querySelector('label[for="' + id + '"]');
+ if (label) label.title = inputTimeLabel;
+}
+const scheduleHint = document.createElement('small');
+scheduleHint.textContent = inputTimeLabel + '。到此时间自动启动抽奖。';
+document.querySelector('#scheduleAt').after(scheduleHint);
+
 async function purgeActivityReplays(...args){return (await import('./replay-cleanup.js?v=20261122-replay10')).purgeActivityReplays(...args)}
 async function purgeOrphanReplays(...args){return (await import('./replay-cleanup.js?v=20261122-replay10')).purgeOrphanReplays(...args)}
 async function openActivityMusicDialog(...args){return (await import('/activity-music-settings.js?v=20261121-music3')).openActivityMusicDialog(...args)}
@@ -5,7 +25,7 @@ let activityMusicEditor=null;
 let csrf='',activeImport=null,awardData='',logoData='';const $=s=>document.querySelector(s),el=(t,v)=>{const x=document.createElement(t);if(v!==undefined)x.textContent=v;return x};
 async function api(url,opt={}){const headers={...(opt.headers||{})};if(opt.body)headers['content-type']='application/json';if(csrf)headers['x-csrf-token']=csrf;const r=await fetch(url,{...opt,headers}),t=await r.text();let d;try{d=t?JSON.parse(t):{}}catch{throw Error(`服务器响应无效 (${r.status})`)}if(!r.ok)throw Object.assign(Error(d.error||'请求失败'),{status:r.status});return d}
 let noticeTimer;function notice(v){$('#notice').textContent=v;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#notice').textContent='',10000)}
-function conf(){return {blacklist:$('#blacklist').value.split(/[\s,]+/).filter(Boolean),requiredAuthors:$('#authors').value.split(/[\s,]+/).filter(Boolean),startAt:$('#startAt').value||null,endAt:$('#endAt').value||null,scheduleAt:$('#scheduleAt').value||null,scheduleEnabled:$('#scheduleEnabled').checked,finalAnnouncement:$('#finalAnnouncement').value.trim(),excludeVideoAuthor:$('#excludeVideoAuthor').checked,dedupeAuthors:$('#dedupeAuthors').checked,winnerCount:+$('#winnerCount').value||1}}
+function conf(){return {blacklist:$('#blacklist').value.split(/[\s,]+/).filter(Boolean),requiredAuthors:$('#authors').value.split(/[\s,]+/).filter(Boolean),startAt:inputTimeIso($('#startAt').value),endAt:inputTimeIso($('#endAt').value),scheduleAt:inputTimeIso($('#scheduleAt').value),scheduleEnabled:$('#scheduleEnabled').checked,finalAnnouncement:$('#finalAnnouncement').value.trim(),excludeVideoAuthor:$('#excludeVideoAuthor').checked,dedupeAuthors:$('#dedupeAuthors').checked,winnerCount:+$('#winnerCount').value||1}}
 function visual(){return {organizer:document.querySelector('#organizer').value.trim(),music:activityMusicEditor?.value()||null,theme:document.documentElement.dataset.theme,maxFeints:Number($('#maxFeints').value),signinProvider:$('#signinProvider').value,drawMode:$('#drawMode').value,logoImage:logoData,allowSignup:$('#sourceMode').value==='custom'&&$('#allowSignup').checked,interactionEnabled:$('#sourceMode').value==='wechat'||$('#sourceMode').value==='custom'&&$('#allowSignup').checked,interactionBaseUrl:'',rankStyle:$('#rankStyle').value,awardNames:$('#rankStyle').value==='custom'?$('#awardNames').value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean):[],animation:$('#animation').value,award:'trophy',awardImage:'',prize:$('#prize').value,prizeName:$('#prizeName')?.value.trim()||'',prizeImage:folderPrizes[0]?.image||'',prizes:folderPrizes.map((v,i)=>({...v,name:i===0?$('#prizeName').value.trim():v.name||''}))}}
 function action(label,fn,cls=''){const b=el('button',label);b.type='button';b.className=cls;b.onclick=async()=>{if(Account.state.user&&!Account.requireLogin())return;b.disabled=true;try{await fn();await load()}catch(e){notice(e.message)}finally{b.disabled=false}};return b}
 function link(label,href){const a=el('a',label);a.href=href;a.target='_blank';a.rel='noreferrer';return a}
@@ -52,7 +72,7 @@ async function playMusicPreview(id){if(!id||id==='off')return;const a=$('#musicP
  previewBounds=null;
  const url='/api/music/'+encodeURIComponent(id)+'?v=20261119-preload';
  a.src=url;a.load();
- void Promise.all([import('/music-bounds.js?v=20261120-stage-finale'),fetch(url).then(response=>response.blob())]).then(async ([tools,blob])=>{
+ void Promise.all([import('/music-bounds.js?v=20261122-prewarm3'),fetch(url).then(response=>response.blob())]).then(async ([tools,blob])=>{
   const bounds=await tools.analyzeMusic(id,blob);
   if(id!==previewTrackId||!bounds)return;
   previewBounds=bounds;
@@ -94,8 +114,34 @@ $('#rankStyle').onchange=updateRankPreview;$('#awardNames').oninput=updateRankPr
 $('#logoUpload').onchange=async()=>{const f=$('#logoUpload').files[0];if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>500000){notice('请选择 500KB 以内的 PNG / JPG / WebP 图片');return}logoData=await dataUrl(f);$('#logoPreview').src=logoData};$('#resetLogo').onclick=()=>{logoData='';$('#logoUpload').value='';$('#logoPreview').src='/default-logo.jpg'};
 
 let selectedTheme='deepsea',themeSwitchBusy=false;
-async function actualThemeThumbnail(image,t){try{const {LuckyStage}=await import('/stage.js?v=20261122-replay10'),{getTheme}=await import('/themes.js');const canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;const stage=new LuckyStage(canvas);stage.skin=()=>getTheme(t.id);const people=['小福','小喜','小春','小年'].map((name,i)=>({id:String(i),name,author_name:name,author_channel_id:String(i),text:'新春快乐'}));stage.data={title:'新春团圆 · 幸运现场',sourceMode:'custom',status:'ready',presentation:{theme:t.id,animation:'festival-snow',interactionEnabled:false,maxFeints:0},stats:{comments:people.length,eligible:people.length,winners:0},plannedWinnerCount:3,eligibleComments:people,winners:[]};if(t.id!=='festival')await Promise.all([stage.image('/themes/frame-'+t.id+'.svg'),stage.image('/themes/ornaments-'+t.id+'-v2.png'),stage.image('/themes/stage-scene-'+t.id+'-v3.png')]);if(t.id==='festival')await stage.image('/themes/theme-art-festival-snow.png');stage.render(2400);image.src=canvas.toDataURL('image/png');image.alt=t.name+'当前实际舞台效果'}catch(error){console.warn('Theme thumbnail unavailable',error)}}
-$('#openThemes').onclick=async()=>{try{const {themes}=await import('/themes.js');selectedTheme=document.documentElement.dataset.theme||'deepsea';const cards=themes.map(t=>{const b=el('button');b.type='button';b.className='theme-card';b.dataset.themeId=t.id;b.setAttribute('aria-pressed',String(t.id===selectedTheme));const image=el('img');image.className='theme-mini';image.src='/themes/theme-art-'+(t.id==='festival'?'festival-snow':t.id)+'.png';image.alt=t.name+'主题效果';image.loading='lazy';const cover=el('span');cover.className='theme-illustration';cover.append(image);b.append(cover,el('strong',t.name),el('small',t.id==='festival'?'雪夜团圆 · 当前舞台实际效果':t.description));void actualThemeThumbnail(image,t);b.onclick=async()=>{if(themeSwitchBusy)return;themeSwitchBusy=true;b.disabled=true;const old=selectedTheme,oldAnimation=document.documentElement.dataset.themeAnimation;window.__themePreview=true;try{if(['festival','caishen'].includes(t.id)&&!await unlockPremiumTheme(t.id))return;window.__themeSwitchBusy=true;const cover=el('div','主题切换中…');cover.id='themeSwitchLoading';cover.setAttribute('role','status');$('#themeDialog').append(cover);$('#themeStatus').textContent='主题切换中…';await window.LuckyTheme?.prepare(t.id);const animation=window.LuckyTheme?.animationFor(t.id);if(Account.state.user?.role==='owner')await api('/api/admin/theme',{method:'POST',body:JSON.stringify({id:t.id,animation})});else localStorage.setItem('lucky-personal-theme',JSON.stringify({id:t.id,animation}));selectedTheme=t.id;window.LuckyTheme?.commit(t.id,animation);for(const card of $('#themeCards').children)card.setAttribute('aria-pressed',String(card.dataset.themeId===t.id));$('#themeStatus').textContent='已切换 · '+t.name;notice('主题已切换 · '+t.name);await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));location.assign('/');}catch(error){window.LuckyTheme?.commit(old,oldAnimation);$('#themeStatus').textContent=error.message}finally{window.__themeSwitchBusy=false;document.getElementById('themeSwitchLoading')?.remove();window.__themePreview=false;themeSwitchBusy=false;b.disabled=false}};return b});$('#themeCards').replaceChildren(...cards);$('#themeStatus').textContent='点击主题立即切换并保存。';$('#saveTheme').hidden=true;$('#themeDialog').showModal()}catch(error){notice(error.message)}};
+async function actualThemeThumbnail(image,t,variant){try{
+ const {LuckyStage}=await import('/stage.js?v=20261129-festival-final2'),{getTheme}=await import('/themes.js'),{themeArtwork}=await import('/theme-art.js?v=20261129-festival-final2');
+ const canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;const stage=new LuckyStage(canvas);stage.skin=()=>getTheme(t.id);stage.previewAnimation=variant||window.LuckyTheme?.animationFor(t.id)||'festival-snow';
+ const people=['小福','小喜','小春','小年'].map((name,i)=>({id:String(i),name,author_name:name,author_channel_id:String(i),text:'新春快乐'}));stage.data={title:'新春团圆 · 幸运现场',sourceMode:'custom',status:'ready',presentation:{theme:t.id,animation:stage.previewAnimation,interactionEnabled:false,maxFeints:0},stats:{comments:people.length,eligible:people.length,winners:0},plannedWinnerCount:3,eligibleComments:people,winners:[]};
+ if(t.id!=='festival')await Promise.all([stage.image('/themes/frame-'+t.id+'.svg'),stage.image('/themes/ornaments-'+t.id+'-v2.png'),stage.image('/themes/stage-scene-'+t.id+'-v3.png')]);
+ if(t.id==='festival')await stage.image(themeArtwork(stage.previewAnimation));
+ if(t.id==='caishen')await stage.image('/themes/character-caishen-v1.webp');
+ stage.render(2400);image.src=canvas.toDataURL('image/png');image.alt=t.name+' · '+(variant==='festival-gala'?'新春大典':variant==='festival-snow'?'雪夜团圆':'当前实际舞台效果');
+ }catch(error){console.warn('Theme thumbnail unavailable',error)}}
+async function applyThemeCard(t,button,chosenAnimation){
+ if(themeSwitchBusy)return;themeSwitchBusy=true;button.disabled=true;const old=selectedTheme,oldAnimation=document.documentElement.dataset.themeAnimation;window.__themePreview=true;
+ try{
+  if(['festival','caishen'].includes(t.id)&&!await unlockPremiumTheme(t.id))return;
+  window.__themeSwitchBusy=true;const cover=el('div','主题切换中…');cover.id='themeSwitchLoading';cover.setAttribute('role','status');$('#themeDialog').append(cover);$('#themeStatus').textContent='主题切换中…';
+  await window.LuckyTheme?.prepare(t.id);const animation=chosenAnimation||window.LuckyTheme?.animationFor(t.id);
+  if(Account.state.user?.role==='owner')await api('/api/admin/theme',{method:'POST',body:JSON.stringify({id:t.id,animation})});else localStorage.setItem('lucky-personal-theme',JSON.stringify({id:t.id,animation}));
+  selectedTheme=t.id;window.LuckyTheme?.commit(t.id,animation);for(const card of $('#themeCards').children)card.setAttribute('aria-pressed',String(card.dataset.themeId===t.id));$('#themeStatus').textContent='已切换 · '+t.name;notice('主题已切换 · '+t.name);await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));location.assign('/');
+ }catch(error){window.LuckyTheme?.commit(old,oldAnimation);$('#themeStatus').textContent=error.message}
+ finally{window.__themeSwitchBusy=false;document.getElementById('themeSwitchLoading')?.remove();window.__themePreview=false;themeSwitchBusy=false;button.disabled=false}
+}
+$('#openThemes').onclick=async()=>{try{
+ const {themes}=await import('/themes.js'),{createFestivalThemeCard}=await import('/festival-theme-card.js?v=20261129-festival-final2');selectedTheme=document.documentElement.dataset.theme||'deepsea';
+ const ordered=[...themes].sort((a,b)=>(b.id==='festival')-(a.id==='festival'));
+ const cards=ordered.map(t=>{
+  if(t.id==='festival')return createFestivalThemeCard({selected:t.id===selectedTheme,animation:document.documentElement.dataset.themeAnimation,onApply:(animation,button)=>applyThemeCard(t,button,animation),thumbnail:(image,animation)=>void actualThemeThumbnail(image,t,animation)});
+  const b=el('button');b.type='button';b.className='theme-card';b.dataset.themeId=t.id;b.setAttribute('aria-pressed',String(t.id===selectedTheme));const image=el('img');image.className='theme-mini';image.src='/themes/theme-art-'+t.id+'.png';image.alt=t.name+'主题效果';image.loading='lazy';const cover=el('span');cover.className='theme-illustration';cover.append(image);b.append(cover,el('strong',t.name),el('small',t.description));void actualThemeThumbnail(image,t);b.onclick=()=>applyThemeCard(t,b);return b;
+ });$('#themeCards').replaceChildren(...cards);$('#themeStatus').textContent='新春左右预览后点击切换；其他主题点击即可应用。';$('#saveTheme').hidden=true;$('#themeDialog').showModal();
+ }catch(error){notice(error.message)}};
 
 function updateDrawModeHint(){$('#drawModeHint').textContent=$('#drawMode').value==='auto'?'自动模式：开始后连续完成全部名次的抽取和揭晓。':$('#scheduleEnabled').checked?'手动模式：到达倒计时时间后自动抽取第一位；每位揭晓完成后，点击“立即抽取下一位”继续。':'手动模式：点击开始抽奖，抽中一位后暂停；点击“立即抽取下一位”继续。'}$('#drawMode').onchange=updateDrawModeHint;$('#scheduleEnabled').addEventListener('change',()=>{if($('#scheduleEnabled').checked)$('#drawMode').value='auto';updateDrawModeHint()});updateDrawModeHint();
 
@@ -150,7 +196,7 @@ function initStagePreview(){
   }
 
   let seasonalStage=null,seasonalData=null;
-  import('/stage.js?v=20261122-replay10').then(async({LuckyStage})=>{seasonalStage=new LuckyStage(canvas);const people=sampleNames.map((name,i)=>({id:String(i),name,text:'新春快乐，万事顺意'}));seasonalData={title:$('#title').value.trim()||'模拟开奖',sourceMode:$('#sourceMode').value,status:'ready',presentation:{maxFeints:1,drawMode:'auto'},stats:{eligible:people.length,comments:people.length},plannedWinnerCount:1,winners:people.slice(-1),eligibleComments:people};await seasonalStage.setData(seasonalData)}).catch(error=>console.warn('模拟舞台加载失败',error));
+  import('/stage.js?v=20261129-festival-final2').then(async({LuckyStage})=>{seasonalStage=new LuckyStage(canvas);const people=sampleNames.map((name,i)=>({id:String(i),name,text:'新春快乐，万事顺意'}));seasonalData={title:$('#title').value.trim()||'模拟开奖',sourceMode:$('#sourceMode').value,status:'ready',presentation:{maxFeints:1,drawMode:'auto'},stats:{eligible:people.length,comments:people.length},plannedWinnerCount:1,winners:people.slice(-1),eligibleComments:people};await seasonalStage.setData(seasonalData)}).catch(error=>console.warn('模拟舞台加载失败',error));
   function render(now){
     if(seasonalStage&&seasonalData){
       seasonalData.status=simState.active?'drawn':'ready';seasonalData.title=$('#title').value.trim()||'模拟开奖';seasonalData.sourceMode=$('#sourceMode').value;seasonalData.presentation={...visual(),animation:document.documentElement.dataset.themeAnimation||animSelect.value};for(const p of seasonalData.presentation.prizes||[])if(p.image&&!seasonalStage.images.has(p.image)&&!seasonalStage.loading.has(p.image))void seasonalStage.image(p.image);
@@ -386,7 +432,7 @@ async function unlockPremiumTheme(themeId){
  });
  }catch(error){notice(error.message);return false}
 }
-(async()=>{const {animationsForTheme,normalizeThemeAnimation}=await import('/theme-policy.js');const select=document.getElementById('animation');if(!select)return;function update(){const theme=document.documentElement.dataset.theme,old=select.value;select.replaceChildren(...animationsForTheme(theme).map(item=>new Option(item.name,item.id)));select.value=normalizeThemeAnimation(theme,document.documentElement.dataset.themeAnimation||old);const label=document.querySelector('label[for="animation"]');if(label)label.textContent=['festival','caishen'].includes(theme)?'主题风格':'抽奖动画'}window.addEventListener('lucky-theme-change',update);update()})();
+(async()=>{const {animationsForTheme,normalizeThemeAnimation}=await import('/theme-policy.js?v=20261129-festival-final2');const select=document.getElementById('animation');if(!select)return;function update(){const theme=document.documentElement.dataset.theme,old=select.value;select.replaceChildren(...animationsForTheme(theme).map(item=>new Option(item.name,item.id)));select.value=normalizeThemeAnimation(theme,document.documentElement.dataset.themeAnimation||old);const label=document.querySelector('label[for="animation"]');if(label)label.textContent=['festival','caishen'].includes(theme)?'主题风格':'抽奖动画'}window.addEventListener('lucky-theme-change',update);update()})();
 
 
 
@@ -496,10 +542,12 @@ function openEditActivity(g){
   const organizer=field('活动主办方','organizer','text',JSON.parse(details.presentation_json||'{}').organizer||'',{required:true,maxLength:80});
   const name=field('活动名称','title','text',details.title,{required:true,maxLength:200});
   const count=field('中奖人数','winnerCount','number',config.winnerCount??g.winner_count,{required:true,min:1,max:100});
-  const start=field('参与开始时间','startAt','datetime-local',localTime(config.startAt),{step:1});
-  const end=field('参与截止时间','endAt','datetime-local',localTime(config.endAt),{step:1});
+  const start=field('评论／报名开始时间','startAt','datetime-local',localTime(config.startAt),{step:1});
+  const end=field('评论／报名截止时间','endAt','datetime-local',localTime(config.endAt),{step:1});
+  const cutoffHelp=el('p','开始与截止时间用于评论／报名范围，预定开奖时间决定何时启动抽奖。');
+  form.append(cutoffHelp);
   const auto=field('定时开奖','scheduleEnabled','checkbox',config.scheduleEnabled);
-  const schedule=field('自动开奖时间','scheduleAt','datetime-local',localTime(config.scheduleAt),{step:1});
+  const schedule=field('预定开奖时间（'+inputTimeZone+'）','scheduleAt','datetime-local',localTime(config.scheduleAt),{step:1});
   const interval=field('逐位揭晓间隔（秒）','revealIntervalMs','number',(config.revealIntervalMs??5000)/1000,{required:true,min:1,max:180,step:.001});
   const announcement=field('公示文案','finalAnnouncement','textarea',config.finalAnnouncement??details.final_announcement,{rows:4});
   const status=el('p'), actions=el('div'), close=el('button','取消'), save=el('button','保存活动');
@@ -520,7 +568,6 @@ function openEditActivity(g){
   form.onsubmit=async event=>{
    event.preventDefault();
    if(!name.value.trim()){status.textContent='请输入活动名称';return}
-   if(start.value&&end.value&&start.value>end.value){status.textContent='参与截止时间不能早于开始时间';return}
    if(auto.checked&&new Date(schedule.value).getTime()<=Date.now()){status.textContent='自动开奖时间必须晚于当前时间';return}
    const toIso=input=>input.value?new Date(input.value).toISOString():null;
    save.disabled=true;

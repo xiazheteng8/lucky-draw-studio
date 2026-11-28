@@ -280,4 +280,4 @@ async function stitchRecordingsRealtime(clips,{signal,includeMusic=true,onProgre
  }
 }
 
-export async function stitchRecordings(clips,options={}){if(globalThis.VideoEncoder&&(!options.includeMusic||globalThis.AudioEncoder)){const {fastRecordingExport}=await import('./fast-recording-export.js?v=20261122-fix8');return fastRecordingExport(clips,readRecording,options)}return stitchRecordingsRealtime(clips,options)}
+export async function stitchRecordings(clips,options={}){if(globalThis.VideoEncoder&&(!options.includeMusic||globalThis.AudioEncoder)){const {fastRecordingExport}=await import('./fast-recording-export.js?v=20261129-festival-final2');return fastRecordingExport(clips,readRecording,options)}return stitchRecordingsRealtime(clips,options)}

@@ -1,7 +1,7 @@
 import {floatingHeart} from './floating-hearts.js?v=20261121-gifts4';
 import {drawPrizeCover} from './prize-cover.js?v=20261120-prize-cover1';
 // Canvas-native artwork is shared by the live screen, previews and video exports.
-import {buildDrawTimeline} from './draw-timeline.js?v=20261122-replay10';
+import {buildDrawTimeline} from './draw-timeline.js?v=20261129-comment-flash1';
 const TAU=Math.PI*2;
 function text(c,value,x,y,size,color,align='center',max=900){c.font=`600 ${size}px "Microsoft YaHei",sans-serif`;c.fillStyle=color;c.textAlign=align;c.fillText(String(value??''),x,y,max)}
 function fit(c,img,x,y,w,h){if(!img)return;const r=Math.min(w/img.width,h/img.height);c.drawImage(img,x+(w-img.width*r)/2,y+(h-img.height*r)/2,img.width*r,img.height*r)}
@@ -25,8 +25,34 @@ export function drawAward(stage,index,x,y,size=110){
  // Engraved laurel branches, rather than platform-dependent emoji glyphs.
  c.shadowBlur=0;c.strokeStyle=metal(c,0,0,70,index);c.lineWidth=2;for(const sign of [-1,1]){c.beginPath();c.ellipse(0,10,62,58,0,sign===1?-.2:Math.PI-.2,sign===1?1.45:Math.PI+1.45);c.stroke();for(let i=0;i<5;i++){const a=.1+i*.24,xx=sign*Math.cos(a)*60,yy=10+Math.sin(a)*58;c.save();c.translate(xx,yy);c.rotate(sign*(a+.6));c.fillStyle=metal(c,0,0,18,index);c.beginPath();c.ellipse(0,0,4,10,0,0,TAU);c.fill();c.restore()}}c.restore();
 }
+function podiumComment(stage, person, x, y, width, size = 19) {
+ if (!['youtube', 'comments'].includes(stage.data.sourceMode)) return;
+ const c = stage.ctx;
+ const value = String(person?.text || '').trim() || '暂无评论';
+ c.save();
+ c.font = '500 ' + size + 'px "Microsoft YaHei",sans-serif';
+ c.textAlign = 'center';
+ c.fillStyle = stage.skin().ink;
+ c.globalAlpha *= .88;
+ const characters = Array.from(value.replace(/\s+/g, ' '));
+ let cursor = 0;
+ for (let row = 0; row < 2 && cursor < characters.length; row++) {
+  let line = '';
+  while (cursor < characters.length && c.measureText(line + characters[cursor]).width <= width) {
+   line += characters[cursor++];
+  }
+  if (!line && cursor < characters.length) line = characters[cursor++];
+  if (row === 1 && cursor < characters.length) {
+   while (line && c.measureText(line + '…').width > width) line = Array.from(line).slice(0,-1).join('');
+   line += '…';
+  }
+  c.fillText(line, x, y + row * (size + 5), width);
+ }
+ c.restore();
+}
+
 export function drawPodium(stage,t,forced=false){
- const c=stage.ctx,d=stage.data,skin=stage.skin(),list=d.winners||[],pages=Math.max(1,Math.ceil(list.length/8)),page=stage.fixedPage?Math.min(stage.page,pages-1):Math.floor(t/14)%pages,start=page*8,items=list.slice(start,start+8);
+ const c=stage.ctx,d=stage.data,skin=stage.skin(),list=d.winners||[],pages=Math.max(1,Math.ceil((list.length-3)/5)),page=stage.fixedPage?Math.max(0,Math.min(stage.page,pages-1)):Math.floor(t/14)%pages,start=3+page*5,items=list.slice(0,3),remaining=list.slice(start,start+5);
  const elapsed=Math.max(0,t-buildDrawTimeline(d).durationMs/1000),intro=forced||stage.reduced?1:Math.min(1,elapsed/1.4+.15);
  c.save();
  if(!stage.podiumBlur||stage.podiumBlur.key!==(stage.artTheme||skin.id)){
@@ -45,8 +71,17 @@ export function drawPodium(stage,t,forced=false){
  text(c,d.presentation?.organizer||'荣耀加冕 · 幸运此刻',960,245,51,'#fff0c8');c.restore();
  text(c,d.presentation?.prize||'掌声送给每一位闪耀的幸运者',960,292,23,skin.ink);
  c.save();c.globalAlpha=intro;const widths=items.length===1?450:380,positions=items.length>=3?[960,525,1395]:items.length===2?[735,1185]:[960];
- items.slice(0,3).forEach((person,i)=>{const x=positions[i],h=[205,160,125][i],rise=stage.reduced?1:Math.min(1,Math.max(0,intro*1.4-i*.12)),y=800-h*rise,paint=metal(c,x,y,350,i);c.save();c.shadowColor=skin.gold+'55';c.shadowBlur=i===0?32:12;c.fillStyle=paint;c.beginPath();c.moveTo(x-widths/2,y+24);c.lineTo(x-widths/2+22,y);c.lineTo(x+widths/2-22,y);c.lineTo(x+widths/2,y+24);c.lineTo(x+widths/2,800);c.lineTo(x-widths/2,800);c.closePath();c.fill();c.shadowBlur=0;c.strokeStyle='#fff7d5';c.lineWidth=2;c.stroke();c.fillStyle='#36271922';c.fillRect(x-widths/2+15,y+30,widths-30,770-y);stage.avatar(person,x,y-132,64,i===0);drawAward(stage,start+i,x,(y+800)/2-14,56);text(c,stage.rankName(start+i),x,(y+800)/2+39,25,'#553d25','center',widths-30);text(c,stage.label(person),x,y-40,29,skin.ink,'center',widths-32);c.restore()});c.restore();
- items.slice(3).forEach((person,i)=>{const x=275+i*345,y=864;stage.avatar(person,x,y,27);drawAward(stage,start+i+3,x+68,y,40);text(c,stage.label(person),x+110,y-3,20,skin.ink,'left',190);text(c,stage.rankName(start+i+3),x+110,y+25,17,skin.gold,'left',190)});
+ items.slice(0,3).forEach((person,i)=>{const x=positions[i],h=[205,160,125][i],rise=stage.reduced?1:Math.min(1,Math.max(0,intro*1.4-i*.12)),y=800-h*rise,paint=metal(c,x,y,350,i);c.save();c.shadowColor=skin.gold+'55';c.shadowBlur=i===0?32:12;c.fillStyle=paint;c.beginPath();c.moveTo(x-widths/2,y+24);c.lineTo(x-widths/2+22,y);c.lineTo(x+widths/2-22,y);c.lineTo(x+widths/2,y+24);c.lineTo(x+widths/2,800);c.lineTo(x-widths/2,800);c.closePath();c.fill();c.shadowBlur=0;c.strokeStyle='#fff7d5';c.lineWidth=2;c.stroke();c.fillStyle='#36271922';c.fillRect(x-widths/2+15,y+30,widths-30,770-y);stage.avatar(person,x,y-165,64,i===0);drawAward(stage,i,x,(y+800)/2-14,56);text(c,stage.rankName(i),x,(y+800)/2+39,25,'#553d25','center',widths-30);text(c,stage.label(person),x,y-84,27,skin.ink,'center',widths-32);podiumComment(stage,person,x,y-52,widths-40);c.restore()});c.restore();
+ const cardWidth = 320, gap = 20;
+ const rowWidth = remaining.length * cardWidth + Math.max(0, remaining.length - 1) * gap;
+ const rowLeft = (1920 - rowWidth) / 2;
+ remaining.forEach((person,i)=>{
+  const x = rowLeft + i * (cardWidth + gap), y = 864;
+  const center = x + cardWidth / 2;
+  stage.avatar(person,center,y-24,22);
+  text(c,stage.label(person),center,y+14,20,skin.ink,'center',cardWidth-20);
+  podiumComment(stage,person,center,y+40,cardWidth-20,17);
+ });
  text(c,d.finalAnnouncement||'恭喜获奖，愿每一份好运都如约而至',960,966,24,skin.gold);if(pages>1)text(c,`第 ${page+1} / ${pages} 页 · 共 ${list.length} 位`,1790,1005,17,skin.muted,'right');
  if(!stage.reduced){
   for(let i=0;i<76;i++){

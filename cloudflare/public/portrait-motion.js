@@ -51,13 +51,13 @@ function bouncePose(seed,time,radius){
  return {x,y};
 }
 
-export function portraitNodes(timeline,state,t,theme,reduced){
+export function portraitNodes(timeline,state,t,theme,reduced,ambientTime=t){
  const entry=state.entry,order=getOrder(timeline,entry?.candidateIndices);
  const count=Math.min(order.length,56);
  if(!entry||!count)return [];
  const stream=streamThemes.has(theme)&&!reduced;
  const pose=stream?streamPose:bouncePose;
- const clock=reduced?0:t;
+ const clock=reduced?0:ambientTime;
  const radius=order.length<=12?34:25;
  const locked=state.phase!=='search',lockTime=entry.scanEndMs/1000;
  const focusSlot=Math.floor(unit(timeline.seed+entry.startMs+6187)*count);

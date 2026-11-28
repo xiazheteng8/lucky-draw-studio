@@ -5,7 +5,7 @@ html[data-theme="gala"]{--scene-art:url('/themes/theme-art-gala.png')}
 html[data-theme="cyber"]{--scene-art:url('/themes/theme-art-cyber.png')}
 html[data-theme="sakura"]{--scene-art:url('/themes/theme-art-sakura.png');--scene-overlay:rgba(255,248,253,.9)}
 html[data-theme="paper"]{--scene-art:url('/themes/theme-art-paper.png');--scene-overlay:rgba(255,253,246,.92)}
-html[data-theme="festival"]{--scene-art:url('/themes/theme-art-festival-snow.png');--scene-overlay:rgba(255,248,237,.94);--bg:#fff3e6!important;--panel:#fffaf1!important;--ink:#75111b!important;--muted:#916453!important;--cyan:#c51926!important;--gold:#a86b24!important;--line:#ebc4a2!important;--on-accent:#fff7df!important;--theme-deep:#fff8ee!important;--theme-glow:#fbe0bd!important;color-scheme:light!important}
+html[data-theme="festival"]{--scene-art:url('/themes/theme-art-festival-snow-fu-v2.png');--scene-overlay:rgba(255,248,237,.94);--bg:#fff3e6!important;--panel:#fffaf1!important;--ink:#75111b!important;--muted:#916453!important;--cyan:#c51926!important;--gold:#a86b24!important;--line:#ebc4a2!important;--on-accent:#fff7df!important;--theme-deep:#fff8ee!important;--theme-glow:#fbe0bd!important;color-scheme:light!important}
 html[data-theme="caishen"]{--scene-art:url('/themes/theme-art-caishen.png');--scene-overlay:rgba(67,13,23,.88)}
 body{background:var(--bg);position:relative}
 body:before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,var(--scene-overlay),transparent 50%,var(--scene-overlay)),var(--scene-art) center/cover;opacity:.5;pointer-events:none}
@@ -61,3 +61,5 @@ html[data-theme=caishen] .page-heading>div{max-width:58%;margin:auto;text-align:
 html[data-theme=festival] .sidebar{background:linear-gradient(#b31a27e8,#a41122b3),url('/themes/theme-art-festival-hero.png') left bottom/auto 220px no-repeat!important}
 .theme-mini{aspect-ratio:16/9;object-fit:contain;background:var(--theme-deep)}
 @media(max-width:700px){.page-heading>div{max-width:70%}.hero-art-side{width:40%}html[data-theme=festival] .page-heading>div{max-width:78%}html[data-theme=festival] .hero-art-side{opacity:.7;width:30%}.page-heading h1{font-size:28px!important}.page-heading .muted{font-size:12px}}
+
+html[data-theme="festival"][data-theme-animation="festival-gala"]{--scene-art:url("/themes/theme-art-festival-gala-couplets-v3.png")}

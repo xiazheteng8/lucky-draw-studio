@@ -6,6 +6,18 @@ export function drawStageOrnament(stage,role,x,y,w,h,alpha=1){
  const r=ornamentRegion(id,role),scale=Math.min(w/r[2],h/r[3]),c=stage.ctx;c.save();c.globalAlpha*=alpha;c.shadowBlur=0;c.drawImage(img,...r,x+(w-r[2]*scale)/2,y+(h-r[3]*scale)/2,r[2]*scale,r[3]*scale);c.restore();
 }
 export function drawStageBackdrop(stage,w=1920,h=1080){
+ if(stage.skin().id==='festival')return false;
+ const image=stage.images.get('/themes/stage-scene-'+stage.skin().id+'-v3.png'),key=stage.skin().id+':'+w+'x'+h;
+ let cached=stage.staticBackdrop;
+ if(!cached||cached.key!==key||cached.image!==image){
+  const canvas=typeof OffscreenCanvas==='function'?new OffscreenCanvas(w,h):Object.assign(document.createElement('canvas'),{width:w,height:h});
+  const previous=stage.ctx;stage.ctx=canvas.getContext('2d');
+  try{paintStageBackdrop(stage,w,h)}finally{stage.ctx=previous}
+  cached=stage.staticBackdrop={key,image,canvas};
+ }
+ stage.ctx.drawImage(cached.canvas,0,0,w,h);return true;
+}
+function paintStageBackdrop(stage,w=1920,h=1080){
  if(stage.skin().id==='festival')return false;const c=stage.ctx,p=colors[stage.skin().id]||colors.deepsea,g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,p[0]);g.addColorStop(1,p[1]);c.save();c.fillStyle=g;c.fillRect(0,0,w,h);
  // Purpose-composed panoramic scenery, independent of the workspace ornaments.
  const url='/themes/stage-scene-'+stage.skin().id+'-v3.png',scene=stage.images.get(url);

@@ -1,5 +1,5 @@
 // Replay data, not a screen recording. Each activity generation has its own scope.
-import {buildDrawTimeline} from './draw-timeline.js?v=20261122-replay10';
+import {buildDrawTimeline} from './draw-timeline.js?v=20261129-comment-flash1';
 let database,connection;const CHANNEL='lucky-replay-journal';
 function db(){return database||=(new Promise((resolve,reject)=>{const r=indexedDB.open('lucky-activity-replays',1);r.onupgradeneeded=()=>{r.result.createObjectStore('sessions',{keyPath:'key'});r.result.createObjectStore('activities',{keyPath:'scope'})};r.onsuccess=()=>{connection=r.result;resolve(connection)};r.onerror=()=>reject(r.error)}))}
 async function operation(name,mode,fn){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction(name,mode),r=fn(t.objectStore(name));t.oncomplete=()=>resolve(r?.result);t.onabort=t.onerror=()=>reject(t.error||Error('回放数据保存失败'))})}

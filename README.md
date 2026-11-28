@@ -26,17 +26,17 @@
 
 | 你想做什么 | 需要准备 | 直接看教程 |
 | --- | --- | --- |
-| 在电脑上先试一场 | Node.js、几条测试名单 | [💻 本地试运行](docs/DEPLOY-VPS.md#local) |
-| 部署到自己的服务器 | Linux VPS、域名、Docker | [🖥️ VPS 部署与反向代理](docs/DEPLOY-VPS.md) |
+| 在电脑上先试一场 | Node.js、几条测试名单 | [💻 本地试运行](docs/DEPLOY-NODE-1PANEL.md#local) |
+| 部署到自己的服务器 | Linux VPS、域名、Node.js / 1Panel | [🖥️ VPS 部署与反向代理](docs/DEPLOY-NODE-1PANEL.md) |
 | 使用 Cloudflare 部署 | Cloudflare 账号、Node.js | [☁️ Pages + Worker 部署](docs/DEPLOY-PAGES.md) |
 | 让观众用微信报名互动 | 已部署网站、小程序账号 | [📱 小程序配置与发布](docs/DEPLOY-MINIAPP.md) |
 | 配置视频评论或第三方签到 | 对应平台开发者账号 | [🔑 各平台 API 配置](docs/API-CONFIG.md) |
 
 **推荐顺序：先部署网站 → 用自定义名单试抽 → 按需配置 API → 接入小程序 → 真机验收。**
 
-## 🆕 v2.1.1 更新
+## 🆕 v2.2.0 更新
 
-结束活动与删除清理分开处理，大屏新增结束按钮；结束后停止报名、互动和回放计时，保留名单、结果及录像。[查看完整更新说明](CHANGELOG.md)。
+优化候场切入、手动下一位与首次烟花，修复中奖瞬间评论闪现，补全最终领奖台评论和时间设置。[查看更新说明](docs/releases/v2.2.0.md)。
 
 ## 📦 下载最新版
 
@@ -44,9 +44,9 @@
 
 | 安装包 | 用途 |
 | --- | --- |
-| [🖥️ VPS / 本地版](https://github.com/xiazheteng8/lucky-draw-studio/releases/download/v2.1.1/lucky-draw-vps-v2.1.1.zip) | 包含网站源码、资源与 Docker 配置 |
-| [☁️ Cloudflare 版](https://github.com/xiazheteng8/lucky-draw-studio/releases/download/v2.1.1/lucky-draw-pages-v2.1.1.zip) | 包含 Worker 后端、Pages 前端与构建脚本 |
-| [📱 微信小程序](https://github.com/xiazheteng8/lucky-draw-studio/releases/download/v2.1.1/lucky-draw-miniapp-v2.1.1.zip) | 导入微信开发者工具，连接自己的后端 |
+| [🖥️ VPS / 本地版](https://github.com/xiazheteng8/lucky-draw-studio/releases/download/v2.2.0/lucky-draw-vps-v2.2.0.zip) | 包含网站源码、资源与 Node.js 部署说明 |
+| [☁️ Cloudflare 版](https://github.com/xiazheteng8/lucky-draw-studio/releases/download/v2.2.0/lucky-draw-pages-v2.2.0.zip) | 包含 Worker 后端、Pages 前端与构建脚本 |
+| [📱 微信小程序](https://github.com/xiazheteng8/lucky-draw-studio/releases/download/v2.2.0/lucky-draw-miniapp-v2.2.0.zip) | 导入微信开发者工具，连接自己的后端 |
 
 安装包不带生产密钥、数据库、真实名单和会话。[查看本次更新](CHANGELOG.md)。
 
@@ -147,7 +147,7 @@
 
 | 你的需求 | 是否需要额外平台凭证 | 教程 |
 | --- | --- | --- |
-| 名单抽奖、主题、音乐、导出 | 无需第三方抽奖 API | [部署网站即可](docs/DEPLOY-VPS.md) |
+| 名单抽奖、主题、音乐、导出 | 无需第三方抽奖 API | [部署网站即可](docs/DEPLOY-NODE-1PANEL.md) |
 | YouTube 评论 | YouTube Data API v3 Key | [YouTube 配置](docs/API-CONFIG.md#youtube) |
 | 微信小程序报名 | 小程序 AppID / AppSecret、合法域名 | [小程序配置](docs/DEPLOY-MINIAPP.md) |
 | 微信公众号网页签到 | 具备网页授权能力的公众号凭证 | [公众号配置](docs/API-CONFIG.md#wechat-official) |
@@ -171,7 +171,7 @@ VPS 使用 Node.js + Express + SQLite；Cloudflare 使用 Worker、SQLite Durabl
 
 ## 📚 安装与配置教程
 
-- [🖥️ VPS / Docker / 本地运行 / Nginx / NPM](docs/DEPLOY-VPS.md)
+- [🖥️ VPS / Docker / 本地运行 / Nginx / NPM](docs/DEPLOY-NODE-1PANEL.md)
 - [☁️ Cloudflare Worker + Pages](docs/DEPLOY-PAGES.md)
 - [📱 微信小程序导入、域名、隐私与发布](docs/DEPLOY-MINIAPP.md)
 - [🔑 YouTube / 微信 / 钉钉 / Telegram API](docs/API-CONFIG.md)

@@ -1,13 +1,14 @@
+import {themeArtwork} from './theme-art.js?v=20261129-festival-final2';
 import {drawPrizeCover} from './prize-cover.js?v=20261120-prize-cover1';
-import {activityLogo,candidateMessage} from './stage-ui.js?v=20261120-stage-finale';
-import {drawTinyAvatarParticle} from './spring-avatar-particles.js?v=20261122-replay10';
+import {activityLogo,candidateMessage,showsCandidateMessage,showsLegacyCandidateInfo} from './stage-ui.js?v=20261129-comment-flash1';
+import {drawTinyAvatarParticle} from './spring-avatar-particles.js?v=20261129-comment-flash1';
 import {wealthRainPose,selectRainPacket,selectedRainPose} from './wealth-rain.js?v=20261120-stage-finale';
 import {pickQuip} from './stage-quips.js';
 import {drawThemeReveal} from './theme-reveal.js?v=20261120-stage3';
-import {drawStageBackdrop} from './stage-ornaments.js?v=20261120-stage3';
-import {drawThemeFrame} from './theme-frames.js?v=20261120-stage3';
-import {drawAward,drawPodium,drawWaitingCenter,drawAttendance,allowsSignup,drawWaitingPrizes,drawCountdown,drawDrawPlan} from './ceremony.js?v=20261122-replay10';
-import {buildDrawTimeline,candidatePeople} from './draw-timeline.js?v=20261122-replay10';
+import {drawStageBackdrop} from './stage-ornaments.js?v=20261129-comment-flash1';
+import {drawThemeFrame} from './theme-frames.js?v=20261129-comment-flash1';
+import {drawAward,drawPodium,drawWaitingCenter,drawAttendance,allowsSignup,drawWaitingPrizes,drawCountdown,drawDrawPlan} from './ceremony.js?v=20261129-comment-flash1';
+import {buildDrawTimeline,candidatePeople} from './draw-timeline.js?v=20261129-comment-flash1';
 const TAU=Math.PI*2;
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
 const hash=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
@@ -47,7 +48,7 @@ function winnerAvatar(stage, person, x, y, radius) {
 }
 
 function springReveal(stage,state,people,elapsed,cy,candidates=people){
- const c=stage.ctx,entry=state.entry,cx=960,t=elapsed/1000;
+ const c=stage.ctx,entry=state.entry,cx=960,t=(stage.ambientElapsed??elapsed)/1000;
  const focused=Boolean(entry&&state.phase!=='search');
  const focus=focused?ease((elapsed-entry.scanEndMs)/3000):0;
  const reveal=focused&&entry.winning&&(state.phase==='prompt'||state.confirmed);
@@ -74,7 +75,7 @@ function springReveal(stage,state,people,elapsed,cy,candidates=people){
  const x=cx+(1-focus)*210,y=cy-(1-focus)*72,r=32+focus*65;
  if (reveal) winnerAvatar(stage, person, x, y, r);
  else stage.avatar(person, x, y, r, true);
- if(focus>.78){
+ if(focus>.78&&showsLegacyCandidateInfo(stage,state)){
    const caption=reveal?stage.rankName(entry.rankIndex):state.phase==='rejection'?'新春祝福 · 感谢参与':'好运即将揭晓';
    c.fillStyle='#760f20';c.beginPath();c.roundRect(cx-275,cy+120,550,105,20);c.fill();
    c.strokeStyle='#f0bf77';c.lineWidth=2;c.stroke();
@@ -124,16 +125,16 @@ function wealthReveal(stage,state,people,elapsed,candidates=people){
  const opening=focused&&['prompt','rejection'].includes(state.phase)?ease((elapsed-entry.moveEndMs)/800):0,winning=Boolean(entry?.winning&&opening>0);
  c.save();const aura=c.createRadialGradient(cx,cy,20,cx,cy,430);aura.addColorStop(0,'#ffcb6738');aura.addColorStop(.65,'#ffb84b10');aura.addColorStop(1,'#ffcc6600');c.fillStyle=aura;c.fillRect(500,320,920,580);
  // Broad, staggered curtains instead of a dense wall of tiny rectangles.
- drawRain(stage,t,candidates,focused?selectRainPacket(entry,stage.reduced):-1,focus);
+ drawRain(stage,(stage.ambientElapsed??elapsed)/1000,candidates,focused?selectRainPacket(entry,stage.reduced):-1,focus);
  // Fine gold dust follows a slow spiral, then fans outward with the opening.
- for(let i=0;i<38;i++){const theta=hash(i*31)*TAU+(stage.reduced?0:t*.16),r=110+hash(i*29)*235+opening*90,x=cx+Math.cos(theta)*r,y=cy+Math.sin(theta)*r*.65,s=1+hash(i*41)*3;c.globalAlpha=(.25+hash(i)*.6)*(focused?.7:1);c.fillStyle=i%3?'#ffd179':'#fff5cf';c.beginPath();c.arc(x,y,s,0,TAU);c.fill()}c.globalAlpha=1;
+ for(let i=0;i<38;i++){const theta=hash(i*31)*TAU+(stage.reduced?0:((stage.ambientElapsed??elapsed)/1000)*.16),r=110+hash(i*29)*235+opening*90,x=cx+Math.cos(theta)*r,y=cy+Math.sin(theta)*r*.65,s=1+hash(i*41)*3;c.globalAlpha=(.25+hash(i)*.6)*(focused?.7:1);c.fillStyle=i%3?'#ffd179':'#fff5cf';c.beginPath();c.arc(x,y,s,0,TAU);c.fill()}c.globalAlpha=1;
  if(!focused){c.restore();return}
  const person=people[entry.focusIndex];if(!person){c.restore();return}
  const selected=selectedRainPose(entry,t,stage.reduced),packetX=selected.x,y=selected.y-opening*15,w=selected.w,h=w*1.34;
  // The revealed portrait is framed above the open pocket, with a single readable nameplate.
  wealthPacket(c,packetX,y,w,h,{angle:selected.angle,open:opening,seal:'财',glow:true,stage,person});
  if(opening>.08){c.save();c.globalAlpha=opening;const py=y-76-opening*38,r=56+opening*13;winnerAvatar(stage,person,cx,py,r);c.restore()}
- if(focus>.7){
+ if(focus>.7&&showsLegacyCandidateInfo(stage,state)){
   const caption=opening>.35?stage.label(person):'好运即将揭晓';
   c.save();c.fillStyle='#64101bea';c.strokeStyle='#ffe5a2';c.lineWidth=2;
   c.beginPath();c.roundRect(760,690,400,50,14);c.fill();c.stroke();
@@ -144,9 +145,9 @@ function wealthReveal(stage,state,people,elapsed,candidates=people){
 }
 
 export function renderSeasonal(stage,elapsed=0,forceFinal=false){
- const c=stage.ctx,d=stage.data,wealth=stage.skin().id==='caishen',animation=document.documentElement.dataset.themeAnimation||d.presentation?.animation||'festival-snow',gala=animation==='festival-gala',t=elapsed/1000;
+ const c=stage.ctx,d=stage.data,wealth=stage.skin().id==='caishen',animation=stage.previewAnimation||document.documentElement.dataset.themeAnimation||d.presentation?.animation||'festival-snow',gala=animation==='festival-gala',t=elapsed/1000;
  c.globalAlpha=1;stage.isComment=!['custom','wechat'].includes(d.sourceMode);c.setTransform(1,0,0,1,0,0);c.fillStyle='#5c0a17';c.fillRect(0,0,stage.canvas.width,stage.canvas.height);const scale=Math.min(stage.canvas.width/1920,stage.canvas.height/1080);c.setTransform(scale,0,0,scale,(stage.canvas.width-1920*scale)/2,(stage.canvas.height-1080*scale)/2);
- const artwork=stage.images.get('/themes/theme-art-'+(wealth?'caishen':gala?'festival-gala':'festival-snow')+'.png');if(wealth)drawStageBackdrop(stage);else if(artwork)c.drawImage(artwork,0,0,1920,1080);
+ const artwork=stage.images.get(themeArtwork(wealth?'caishen':gala?'festival-gala':'festival-snow'));if(wealth)drawStageBackdrop(stage);else if(artwork){c.drawImage(artwork,0,0,1920,1080);}
  const state=d.status==='drawn'?stage.timing(elapsed):{phase:'waiting',final:false,confirmed:false};if(forceFinal)state.final=true;
  activityLogo(stage);
  if(!wealth&&d.status==='drawn'&&!state.final){
@@ -156,8 +157,8 @@ export function renderSeasonal(stage,elapsed=0,forceFinal=false){
  }
  if(!state.final){
   const heading=d.presentation?.organizer||(wealth?'财神送福 · 红包纳财':'新春幸运抽奖');
-  text(c,heading,960,wealth?210:180,58,'#ffe4a2','center',1300);
-  const y=wealth?258:220;
+  text(c,heading,960,wealth?210:gala?240:180,58,'#ffe4a2','center',1300);
+  const y=wealth?258:gala?278:220;
   c.fillStyle='#851626';c.beginPath();c.roundRect(605,y,710,57,14);c.fill();
   c.strokeStyle='#f3c773';c.lineWidth=2;c.stroke();
   text(c,(d.title||'抽奖活动')+' · 现场抽奖',960,y+38,27,'#fff7e6','center',670);

@@ -1,4 +1,4 @@
-import {drawStagePanelOrnament} from './stage-ornaments.js?v=20261120-stage3';
+import {drawStagePanelOrnament} from './stage-ornaments.js?v=20261129-comment-flash1';
 const owners=new WeakMap();
 export function registerThemeFrame(context,stage){owners.set(context,stage)}
 export function drawThemeFrame(context,x,y,width,height){
