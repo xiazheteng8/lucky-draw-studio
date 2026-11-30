@@ -1,5 +1,5 @@
 import {drawThemeFrame} from './theme-frames.js?v=20261120-stage3';
-import {drawWaitingCenter,drawAttendance,drawBlessings,allowsSignup,drawWaitingPrizes,drawCountdown,drawDrawPlan} from './ceremony.js?v=20261122-replay10';
+import {drawWaitingCenter,drawAttendance,drawBlessings,allowsSignup,drawWaitingPrizes,drawCountdown,drawDrawPlan} from './ceremony.js?v=20261130-replay-countdown1';
 function label(c,s,x,y,size,color,align='left',max=1000){c.font=`600 ${size}px "Microsoft YaHei",sans-serif`;c.fillStyle=color;c.textAlign=align;c.fillText(String(s??''),x,y,max)}
 function fit(c,img,x,y,w,h){if(!img)return;const scale=Math.min(w/img.width,h/img.height);c.drawImage(img,x+(w-img.width*scale)/2,y+(h-img.height*scale)/2,img.width*scale,img.height*scale)}
 export function renderThemedWaiting(stage,t){const c=stage.ctx,d=stage.data,skin=stage.skin();function panel(x,y,w,h,title){c.save();c.shadowColor='#0005';c.shadowBlur=18;c.fillStyle=skin.panel;c.beginPath();c.roundRect(x,y,w,h,skin.id==='cyber'?6:24);c.fill();c.shadowBlur=0;c.strokeStyle=skin.line;c.lineWidth=2;c.stroke();c.strokeStyle=skin.accent;c.beginPath();c.moveTo(x+24,y+74);c.lineTo(x+w-24,y+74);c.stroke();label(c,title,x+28,y+48,28,skin.ink);drawThemeFrame(c,x,y,w,h);c.restore()}

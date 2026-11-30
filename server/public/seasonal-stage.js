@@ -1,13 +1,13 @@
 import {themeArtwork} from './theme-art.js?v=20261129-festival-final2';
 import {drawPrizeCover} from './prize-cover.js?v=20261120-prize-cover1';
-import {activityLogo,candidateMessage,showsCandidateMessage,showsLegacyCandidateInfo} from './stage-ui.js?v=20261129-comment-flash1';
+import {activityLogo,candidateMessage,showsCandidateMessage,showsLegacyCandidateInfo} from './stage-ui.js?v=20261130-replay-countdown1';
 import {drawTinyAvatarParticle} from './spring-avatar-particles.js?v=20261129-comment-flash1';
 import {wealthRainPose,selectRainPacket,selectedRainPose} from './wealth-rain.js?v=20261120-stage-finale';
 import {pickQuip} from './stage-quips.js';
 import {drawThemeReveal} from './theme-reveal.js?v=20261120-stage3';
 import {drawStageBackdrop} from './stage-ornaments.js?v=20261129-comment-flash1';
 import {drawThemeFrame} from './theme-frames.js?v=20261129-comment-flash1';
-import {drawAward,drawPodium,drawWaitingCenter,drawAttendance,allowsSignup,drawWaitingPrizes,drawCountdown,drawDrawPlan} from './ceremony.js?v=20261129-comment-flash1';
+import {drawAward,drawPodium,drawWaitingCenter,drawAttendance,allowsSignup,drawWaitingPrizes,drawCountdown,drawDrawPlan} from './ceremony.js?v=20261130-replay-countdown1';
 import {buildDrawTimeline,candidatePeople} from './draw-timeline.js?v=20261129-comment-flash1';
 const TAU=Math.PI*2;
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};

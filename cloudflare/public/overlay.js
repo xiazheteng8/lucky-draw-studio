@@ -4,12 +4,14 @@ import './local-activities.js?v=20261129-comment-flash1';
 import {attachActivityJournal} from './activity-replay-journal.js?v=20261129-comment-flash1';
 import {revealProgress,reuseDrawTimeline} from './draw-timeline.js?v=20261129-comment-flash1';
 import {WaitingInteraction} from './waiting-interaction.js?v=20261122-replay10';
-import {LuckyStage,StageMusic} from './stage.js?v=20261129-scan-clock1';
+import {LuckyStage,StageMusic} from './stage.js?v=20261130-obs-full-motion1';
 // Render at the actual display resolution instead of forcing a 4K surface on every laptop.
 const liveCanvas=document.querySelector('#stage');
 function fitLiveSurface(){const ratio=1,width=Math.max(1280,Math.min(1920,Math.round(Math.max(innerWidth,innerHeight*16/9)*ratio/16)*16));if(liveCanvas.width!==width){liveCanvas.width=width;liveCanvas.height=width*9/16;return true}return false}
 fitLiveSurface();
 const params=new URLSearchParams(location.search),id=params.get('id')||location.pathname.split('/').pop(),token=params.get('token'),stage=new LuckyStage(document.querySelector('#stage')),music=new StageMusic();let data,start=null,lastSignature='',busy=false,controlCsrf='',controlBusy=false,sceneSignature='',pendingLoad=false;
+// OBS is a broadcast output. Use the original choreography despite OS motion preferences.
+if (window.obsstudio || params.get('motion') === 'full') stage.reduced = false;
 const viewport=document.createElement('main');viewport.className='stage-viewport';viewport.setAttribute('aria-label','抽奖舞台');stage.canvas.before(viewport);viewport.append(stage.canvas);document.body.prepend(document.querySelector('#controls'));document.body.append(document.querySelector('#socialLinks'));
 async function load(){if(busy){pendingLoad=true;return}busy=true;try{const r=await fetch(`/api/overlay/${id}?token=${encodeURIComponent(token||'')}`,{cache:'no-store'});if([403,404].includes(r.status))await recording?.discard();if(!r.ok)throw Error(`接口 ${r.status}`);const d=await r.json();const signature=JSON.stringify(d);if(signature!==lastSignature){const nextSceneSignature=JSON.stringify([d.sourceMode,d.title,d.presentation,d.eligibleComments,d.winners,d.revealStartedAt]);const controlOnly=Boolean(data&&sceneSignature===nextSceneSignature);if(controlOnly){reuseDrawTimeline(data,d);stage.data=d;data=d;markTransitionApplied(d)}else{window.__themeFrozen=true;if(d.presentation?.theme)window.LuckyTheme?.commit(d.presentation?.theme||'deepsea',d.presentation?.animation);const previousPresentation=data?.presentation||{},nextPresentation=d.presentation||{};
 const reuseScene=Boolean(data&&previousPresentation.theme===nextPresentation.theme&&previousPresentation.animation===nextPresentation.animation);

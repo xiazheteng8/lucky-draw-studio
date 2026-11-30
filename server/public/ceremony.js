@@ -51,6 +51,83 @@ function podiumComment(stage, person, x, y, width, size = 19) {
  c.restore();
 }
 
+const announcementWord = new Intl.Segmenter('zh-CN', {granularity: 'word'});
+const announcementCharacter = new Intl.Segmenter('zh-CN', {granularity: 'grapheme'});
+const announcementLayouts = new WeakMap();
+function podiumAnnouncement(stage, color, hasExtraWinners) {
+ const c = stage.ctx;
+ const value = String(stage.data.finalAnnouncement ?? '').trim() || '恭喜获奖，愿每一份好运都如约而至';
+ const maxWidth = 1360;
+ const maxLines = hasExtraWinners ? 3 : 5;
+ c.save();
+ c.font = '600 24px "Microsoft YaHei",sans-serif';
+ let layout = announcementLayouts.get(stage);
+ if (layout?.value !== value || layout.maxLines !== maxLines) {
+  const lines = [];
+  let line = '';
+  const fits = text => c.measureText(text).width <= maxWidth;
+  const pushLine = () => { lines.push(line.trimEnd()); line = ''; };
+  let overflow = false;
+  wrap: for (const paragraph of value.split(/\r\n|[\n\r]/)) {
+   for (const {segment} of announcementWord.segment(paragraph)) {
+    if (fits(line + segment)) {
+     if (line || segment.trim()) line += segment;
+     continue;
+    }
+    if (line) pushLine();
+    if (lines.length === maxLines) { overflow = true; break wrap; }
+    if (fits(segment)) {
+     line = segment.trimStart();
+     continue;
+    }
+    for (const {segment: character} of announcementCharacter.segment(segment)) {
+     if (!fits(line + character)) pushLine();
+     if (lines.length === maxLines) { overflow = true; break wrap; }
+     line += character;
+    }
+   }
+   pushLine();
+   if (lines.length > maxLines) { overflow = true; break; }
+  }
+  if (overflow) {
+   lines.length = maxLines;
+   const last = Array.from(announcementCharacter.segment(lines[maxLines - 1]), part => part.segment);
+   while (last.length && !fits(last.join('') + '…')) last.pop();
+   lines[maxLines - 1] = last.join('').trimEnd() + '…';
+  }
+  layout = {value, maxLines, lines};
+  announcementLayouts.set(stage, layout);
+ }
+ c.fillStyle = color;
+ c.textAlign = 'center';
+ c.textBaseline = 'middle';
+ const centerY = hasExtraWinners ? 984 : 934;
+ layout.lines.forEach((line, index) => {
+  c.fillText(line, 960, centerY + (index - (layout.lines.length - 1) / 2) * 30);
+ });
+ c.restore();
+}
+
+function drawPodiumAward(stage, index, x, top, bottom, width) {
+ const height = bottom - top;
+ const padding = 12, gap = 10, labelHeight = 30;
+ const artworkHeight = height - padding * 2 - gap - labelHeight;
+ if (artworkHeight < 28) return;
+
+ const c = stage.ctx;
+ // Reserve the label's own row, including during the podium rise.
+ const size = Math.min(56, artworkHeight / 1.65);
+ const groupHeight = size * 1.65 + gap + labelHeight;
+ const groupTop = top + (height - groupHeight) / 2;
+ c.save();
+ c.globalAlpha *= Math.min(1, (artworkHeight - 28) / 20);
+ drawAward(stage, index, x, groupTop + size * .825, size);
+ c.textBaseline = 'middle';
+ text(c, stage.rankName(index), x, groupTop + groupHeight - labelHeight / 2,
+  25, '#553d25', 'center', width - 30);
+ c.restore();
+}
+
 export function drawPodium(stage,t,forced=false){
  const c=stage.ctx,d=stage.data,skin=stage.skin(),list=d.winners||[],pages=Math.max(1,Math.ceil((list.length-3)/5)),page=stage.fixedPage?Math.max(0,Math.min(stage.page,pages-1)):Math.floor(t/14)%pages,start=3+page*5,items=list.slice(0,3),remaining=list.slice(start,start+5);
  const elapsed=Math.max(0,t-buildDrawTimeline(d).durationMs/1000),intro=forced||stage.reduced?1:Math.min(1,elapsed/1.4+.15);
@@ -71,7 +148,7 @@ export function drawPodium(stage,t,forced=false){
  text(c,d.presentation?.organizer||'荣耀加冕 · 幸运此刻',960,245,51,'#fff0c8');c.restore();
  text(c,d.presentation?.prize||'掌声送给每一位闪耀的幸运者',960,292,23,skin.ink);
  c.save();c.globalAlpha=intro;const widths=items.length===1?450:380,positions=items.length>=3?[960,525,1395]:items.length===2?[735,1185]:[960];
- items.slice(0,3).forEach((person,i)=>{const x=positions[i],h=[205,160,125][i],rise=stage.reduced?1:Math.min(1,Math.max(0,intro*1.4-i*.12)),y=800-h*rise,paint=metal(c,x,y,350,i);c.save();c.shadowColor=skin.gold+'55';c.shadowBlur=i===0?32:12;c.fillStyle=paint;c.beginPath();c.moveTo(x-widths/2,y+24);c.lineTo(x-widths/2+22,y);c.lineTo(x+widths/2-22,y);c.lineTo(x+widths/2,y+24);c.lineTo(x+widths/2,800);c.lineTo(x-widths/2,800);c.closePath();c.fill();c.shadowBlur=0;c.strokeStyle='#fff7d5';c.lineWidth=2;c.stroke();c.fillStyle='#36271922';c.fillRect(x-widths/2+15,y+30,widths-30,770-y);stage.avatar(person,x,y-165,64,i===0);drawAward(stage,i,x,(y+800)/2-14,56);text(c,stage.rankName(i),x,(y+800)/2+39,25,'#553d25','center',widths-30);text(c,stage.label(person),x,y-84,27,skin.ink,'center',widths-32);podiumComment(stage,person,x,y-52,widths-40);c.restore()});c.restore();
+ items.slice(0,3).forEach((person,i)=>{const x=positions[i],h=[205,160,125][i],rise=stage.reduced?1:Math.min(1,Math.max(0,intro*1.4-i*.12)),y=800-h*rise,paint=metal(c,x,y,350,i);c.save();c.shadowColor=skin.gold+'55';c.shadowBlur=i===0?32:12;c.fillStyle=paint;c.beginPath();c.moveTo(x-widths/2,y+24);c.lineTo(x-widths/2+22,y);c.lineTo(x+widths/2-22,y);c.lineTo(x+widths/2,y+24);c.lineTo(x+widths/2,800);c.lineTo(x-widths/2,800);c.closePath();c.fill();c.shadowBlur=0;c.strokeStyle='#fff7d5';c.lineWidth=2;c.stroke();c.fillStyle='#36271922';c.fillRect(x-widths/2+15,y+30,widths-30,770-y);stage.avatar(person,x,y-165,64,i===0);drawPodiumAward(stage,i,x,y,800,widths);text(c,stage.label(person),x,y-84,27,skin.ink,'center',widths-32);podiumComment(stage,person,x,y-52,widths-40);c.restore()});c.restore();
  const cardWidth = 320, gap = 20;
  const rowWidth = remaining.length * cardWidth + Math.max(0, remaining.length - 1) * gap;
  const rowLeft = (1920 - rowWidth) / 2;
@@ -82,7 +159,7 @@ export function drawPodium(stage,t,forced=false){
   text(c,stage.label(person),center,y+14,20,skin.ink,'center',cardWidth-20);
   podiumComment(stage,person,center,y+40,cardWidth-20,17);
  });
- text(c,d.finalAnnouncement||'恭喜获奖，愿每一份好运都如约而至',960,966,24,skin.gold);if(pages>1)text(c,`第 ${page+1} / ${pages} 页 · 共 ${list.length} 位`,1790,1005,17,skin.muted,'right');
+ podiumAnnouncement(stage,skin.gold,remaining.length>0);if(pages>1)text(c,`第 ${page+1} / ${pages} 页 · 共 ${list.length} 位`,1790,1036,17,skin.muted,'right');
  if(!stage.reduced){
   for(let i=0;i<76;i++){
    const x=(i*137.51+elapsed*(18+i%7))%1870+25,y=110+((i*93+elapsed*(54+i%23))%880);
@@ -130,7 +207,7 @@ export function drawAttendance(stage,t,box){
 export function allowsSignup(data){return data.sourceMode==='wechat'||data.sourceMode==='custom'&&data.presentation?.allowSignup===true}
 export function drawWaitingPrizes(stage,t,box){const c=stage.ctx,skin=waitingSkin(stage),d=stage.data,{x,y,w,h}=box,people=d.eligibleComments||[],cx=x+w/2,cy=y+h*.46,hash=n=>{const f=Math.sin(n*127.1+311.7)*43758.5453;return f-Math.floor(f)},slot=Math.floor(t/7);c.save();c.beginPath();c.rect(x+18,y+85,w-36,h-228);c.clip();for(let i=0;i<Math.min(18,people.length);i++){const index=(i+Math.floor(t/18)*7)%people.length,person=people[index],phase=hash(i+4)*Math.PI*2,xx=cx+Math.sin(t*(.16+hash(i)*.13)+phase)*(w*.36),yy=cy+Math.cos(t*.21+phase)*(h*.18),r=22+hash(i+9)*15;c.save();c.globalAlpha=.5+hash(i+16)*.35;stage.avatar(person,xx,yy,r);if(d.sourceMode==='youtube')text(c,stage.label(person),xx,yy+r+22,17,skin.ink,'center',150);c.restore()}c.restore();const person=people[slot%Math.max(1,people.length)],spring=skin.id==='festival'||skin.id==='caishen',wishes=spring?['新春快乐，愿好运常伴！','新岁启封，万事如意！','愿你阖家安康，福气满满！','新年胜旧年，好运皆如愿！','龙马精神，喜乐安康！']:['愿每一份期待都开出好运！','愿幸运与你不期而遇！','把掌声送给闪闪发光的你！','愿美好如期而至，好运常在！','今天的幸运，也许就是你！'],comment=['youtube','comments'].includes(d.sourceMode)&&person?.text?String(person.text):wishes[slot%wishes.length],line=(person?stage.label(person)+'：':'')+comment;const alpha=d.sourceMode==='youtube'?0:stage.reduced?1:Math.min(1,(t%7)*2,(7-t%7)*2);c.save();c.globalAlpha=alpha;c.fillStyle=skin.panel;c.strokeStyle=skin.line;c.lineWidth=1;c.beginPath();c.roundRect(x+44,y+h-208,w-88,63,18);c.fill();c.stroke();text(c,line,cx,y+h-168,23,skin.ink,'center',w-120);c.restore();text(c,'幸运即将揭晓',cx,y+h-85,39,skin.ink);text(c,'等待主持人开始抽奖',cx,y+h-38,24,skin.muted)}
 
-export function drawCountdown(stage,box){const c=stage.ctx,skin=waitingSkin(stage),d=stage.data,{x,y,w,h}=box,target=Date.parse(d.scheduledAt||''),timed=Number.isFinite(target),seconds=Math.max(0,Math.ceil((target-Date.now())/1000)),value=timed?[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(' : '):'静候幸运';text(c,value,x+w/2,y+h*.62,timed?43:38,skin.gold,'center',w-50);text(c,timed?'距离预定开奖时间':'准备就绪 · 等待主持人开奖',x+w/2,y+h*.82,22,skin.muted,'center',w-45)}
+export function drawCountdown(stage,box){const c=stage.ctx,skin=waitingSkin(stage),d=stage.data,{x,y,w,h}=box,target=Date.parse(d.scheduledAt||''),timed=Number.isFinite(target),seconds=Math.max(0,Math.ceil((stage.replayCountdownMs??(target-(stage.replayClock??Date.now())))/1000)),value=timed?[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(' : '):'静候幸运';text(c,value,x+w/2,y+h*.62,timed?43:38,skin.gold,'center',w-50);text(c,timed?'距离预定开奖时间':'准备就绪 · 等待主持人开奖',x+w/2,y+h*.82,22,skin.muted,'center',w-45)}
 export function drawDrawPlan(stage,box){const c=stage.ctx,skin=waitingSkin(stage),d=stage.data,p=d.presentation||{},{x,y,w,h}=box,index=Math.floor((stage.currentElapsed||0)/7000)%Math.max(1,d.plannedWinnerCount||1),prize=p.prizes?.[index]||(index===0?{name:p.prizeName}:{});drawAward(stage,index,x+105,y+h*.59,83);text(c,stage.rankName(index),x+190,y+135,27,skin.gold,'left',w-220);text(c,prize.name||'幸运专属荣誉',x+190,y+180,23,skin.ink,'left',w-220);if(h>280)text(c,`${d.plannedWinnerCount||1} 个幸运席位 · ${p.drawMode==='auto'?'自动连续揭晓':'逐位揭晓'}`,x+w/2,y+h-30,21,skin.muted,'center',w-40)}
 
 export function drawBlessings(stage){const c=stage.ctx,skin=waitingSkin(stage),events=(stage.interaction?.events||[]).filter(e=>e.kind==='message'),now=Date.now();for(const event of events.slice(-12)){const age=(now-event.created)/1000;if(age<0||age>9)continue;const x=1920-age*260,y=210+(Number(event.id)%3)*63;const label=(event.name||'现场观众')+'：'+event.text;c.save();c.globalAlpha=Math.min(1,(9-age)/2);c.font='600 24px "Microsoft YaHei",sans-serif';const width=Math.min(760,c.measureText(label).width);c.fillStyle=skin.panel;c.strokeStyle=skin.line;c.beginPath();c.roundRect(x-20,y-30,width+40,52,24);c.fill();c.stroke();text(c,label,x,y+5,24,skin.ink,'left',760);c.restore()}}

@@ -1,6 +1,6 @@
 import {buildDrawTimeline} from './draw-timeline.js?v=20261129-comment-flash1';
 import {mp4MimeType} from './live-recording.js?v=20261129-festival-final2';
-import {StageMusic} from './stage.js?v=20261129-scan-clock1';
+import {StageMusic} from './stage.js?v=20261130-obs-full-motion1';
 
 export function replayPlan(data,waitingSeconds=30){
  const timeline=buildDrawTimeline(data);
@@ -15,7 +15,7 @@ export function replayPlan(data,waitingSeconds=30){
  const waitingMs=Math.max(0,Number(waitingSeconds)||0)*1000;return {drawEnd,pages,waitingMs,duration:duration+waitingMs};
 }
 
-export async function recordReplay(stage,data,plan,options){if(globalThis.VideoEncoder&&(!options.includeMusic||globalThis.AudioEncoder)){const {fastReplay}=await import('./fast-replay-export.js?v=20261129-scan-clock1');return fastReplay(stage,data,plan,options)}return recordReplayRealtime(stage,data,plan,options)}
+export async function recordReplay(stage,data,plan,options){if(globalThis.VideoEncoder&&(!options.includeMusic||globalThis.AudioEncoder)){const {fastReplay}=await import('./fast-replay-export.js?v=20261130-obs-full-motion1');return fastReplay(stage,data,plan,options)}return recordReplayRealtime(stage,data,plan,options)}
 async function recordReplayRealtime(stage,data,plan,{signal,includeMusic,onProgress,onPhase=()=>{},onFrame=()=>{},file}){
  const cancelled=()=>signal.reason||new DOMException('已取消','AbortError');
  if(signal.aborted)throw cancelled();
@@ -26,7 +26,7 @@ async function recordReplayRealtime(stage,data,plan,{signal,includeMusic,onProgr
  const stop=()=>{if(recorder&&recorder.state!=='inactive')recorder.stop()};
  const abort=()=>stop();
  signal.addEventListener('abort',abort);
- const previousFixed=stage.fixedPage,previousPage=stage.page,previousData=stage.data,previousInteraction=stage.interaction,previousClock=stage.replayClock,waitingData={...data,status:'ready',winners:[],stats:{...data.stats,winners:0}};
+ const previousFixed=stage.fixedPage,previousPage=stage.page,previousData=stage.data,previousInteraction=stage.interaction,previousClock=stage.replayClock,previousCountdown=stage.replayCountdownMs,waitingData={...data,status:'ready',winners:[],stats:{...data.stats,winners:0}};
  try{
   if(file)output=await file.createWritable();
   if(includeMusic){
@@ -67,6 +67,7 @@ async function recordReplayRealtime(stage,data,plan,{signal,includeMusic,onProgr
    if(start===undefined)start=now;
    const elapsed=Math.min(plan.duration,now-start);
    const waiting=elapsed<plan.waitingMs,drawElapsed=Math.max(0,elapsed-plan.waitingMs),sampled=plan.sampleAt?.(elapsed);stage.data=sampled?.data||(waiting?waitingData:data);stage.interaction=sampled?.interaction;stage.replayClock=sampled?.clock;
+   stage.replayCountdownMs=waiting&&(plan.customWaiting||!sampled)?plan.waitingMs-elapsed:undefined;
    if(!sampled&&!waiting&&drawElapsed>=plan.drawEnd&&plan.pages){
     stage.fixedPage=true;
     stage.page=Math.min(plan.pages-1,Math.floor((drawElapsed-plan.drawEnd)/6500));
@@ -106,6 +107,6 @@ async function recordReplayRealtime(stage,data,plan,{signal,includeMusic,onProgr
    await music.context?.close().catch(()=>{});
   }
   stage.data=previousData;stage.fixedPage=previousFixed;
-  stage.page=previousPage;stage.interaction=previousInteraction;stage.replayClock=previousClock;
+  stage.page=previousPage;stage.interaction=previousInteraction;stage.replayClock=previousClock;stage.replayCountdownMs=previousCountdown;
  }
 }

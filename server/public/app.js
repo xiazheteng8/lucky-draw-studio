@@ -115,7 +115,7 @@ $('#logoUpload').onchange=async()=>{const f=$('#logoUpload').files[0];if(!f)retu
 
 let selectedTheme='deepsea',themeSwitchBusy=false;
 async function actualThemeThumbnail(image,t,variant){try{
- const {LuckyStage}=await import('/stage.js?v=20261129-scan-clock1'),{getTheme}=await import('/themes.js'),{themeArtwork}=await import('/theme-art.js?v=20261129-festival-final2');
+ const {LuckyStage}=await import('/stage.js?v=20261130-obs-full-motion1'),{getTheme}=await import('/themes.js'),{themeArtwork}=await import('/theme-art.js?v=20261129-festival-final2');
  const canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;const stage=new LuckyStage(canvas);stage.skin=()=>getTheme(t.id);stage.previewAnimation=variant||window.LuckyTheme?.animationFor(t.id)||'festival-snow';
  const people=['小福','小喜','小春','小年'].map((name,i)=>({id:String(i),name,author_name:name,author_channel_id:String(i),text:'新春快乐'}));stage.data={title:'新春团圆 · 幸运现场',sourceMode:'custom',status:'ready',presentation:{theme:t.id,animation:stage.previewAnimation,interactionEnabled:false,maxFeints:0},stats:{comments:people.length,eligible:people.length,winners:0},plannedWinnerCount:3,eligibleComments:people,winners:[]};
  if(t.id!=='festival')await Promise.all([stage.image('/themes/frame-'+t.id+'.svg'),stage.image('/themes/ornaments-'+t.id+'-v2.png'),stage.image('/themes/stage-scene-'+t.id+'-v3.png')]);
@@ -196,7 +196,7 @@ function initStagePreview(){
   }
 
   let seasonalStage=null,seasonalData=null;
-  import('/stage.js?v=20261129-scan-clock1').then(async({LuckyStage})=>{seasonalStage=new LuckyStage(canvas);const people=sampleNames.map((name,i)=>({id:String(i),name,text:'新春快乐，万事顺意'}));seasonalData={title:$('#title').value.trim()||'模拟开奖',sourceMode:$('#sourceMode').value,status:'ready',presentation:{maxFeints:1,drawMode:'auto'},stats:{eligible:people.length,comments:people.length},plannedWinnerCount:1,winners:people.slice(-1),eligibleComments:people};await seasonalStage.setData(seasonalData)}).catch(error=>console.warn('模拟舞台加载失败',error));
+  import('/stage.js?v=20261130-obs-full-motion1').then(async({LuckyStage})=>{seasonalStage=new LuckyStage(canvas);const people=sampleNames.map((name,i)=>({id:String(i),name,text:'新春快乐，万事顺意'}));seasonalData={title:$('#title').value.trim()||'模拟开奖',sourceMode:$('#sourceMode').value,status:'ready',presentation:{maxFeints:1,drawMode:'auto'},stats:{eligible:people.length,comments:people.length},plannedWinnerCount:1,winners:people.slice(-1),eligibleComments:people};await seasonalStage.setData(seasonalData)}).catch(error=>console.warn('模拟舞台加载失败',error));
   function render(now){
     if(seasonalStage&&seasonalData){
       seasonalData.status=simState.active?'drawn':'ready';seasonalData.title=$('#title').value.trim()||'模拟开奖';seasonalData.sourceMode=$('#sourceMode').value;seasonalData.presentation={...visual(),animation:document.documentElement.dataset.themeAnimation||animSelect.value};for(const p of seasonalData.presentation.prizes||[])if(p.image&&!seasonalStage.images.has(p.image)&&!seasonalStage.loading.has(p.image))void seasonalStage.image(p.image);
